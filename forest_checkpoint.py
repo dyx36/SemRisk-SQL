@@ -6,8 +6,8 @@ Class 1 means matching/correct; class 0 means unmatching/wrong. The feature
 matrix contains *basic metrics*, not predictions, SQL identities or labels.
 
 The reference implementation uses weighted mass in Eq. (7), unweighted Gini
-for accepting leaves, exhaustive per-metric/two-weight expansion, depth 4,
-and finally drops risk features observed fewer than 5 times. It does not use
+for accepting leaves, exhaustive per-metric/two-weight expansion, and a
+configurable minimum observation count for each retained rule. It does not use
 question weighting, a beam, threshold subsampling, a rule cap, a seed search,
 or training-activation equivalence as logical redundancy.
 
@@ -33,7 +33,7 @@ FEATURE_THRESHOLD = np.float32(1e-7)
 
 @dataclass(frozen=True)
 class OriginalTreeConfig:
-    lambda_weight: float = 0.2
+    lambda_weight: float | None = None
     max_depth: int = 4
     class_weight: float = 1000.0
     match_split_gini: float = 0.2
@@ -41,12 +41,12 @@ class OriginalTreeConfig:
     match_rule_gini: float = 0.2
     unmatch_rule_gini: float = 0.1
     # Post-discovery activation support, NOT min_samples_leaf or Q support.
-    min_support: int = 5
+    min_support: int | None = None
 
 
 def _config(config=None) -> OriginalTreeConfig:
     if config is None:
-        cfg = OriginalTreeConfig()
+        raise ValueError("Provide lambda_weight and min_support in config")
     elif isinstance(config, OriginalTreeConfig):
         cfg = config
     elif isinstance(config, Mapping):
@@ -110,7 +110,7 @@ def _gini(count0, count1):
     return 1.0 - (count0 * count0 + count1 * count1) / (total * total)
 
 
-def one_sided_gini(left_counts, right_counts, class_weights=(1., 1.), lambda_weight=.2):
+def one_sided_gini(left_counts, right_counts, class_weights=(1., 1.), lambda_weight=None):
     """Reference-code Eq. (7): both Gini and size use weighted class counts."""
     weights = np.asarray(class_weights, dtype=np.float64)
     counts = np.asarray([left_counts, right_counts], dtype=np.float64)
@@ -128,7 +128,7 @@ def one_sided_gini(left_counts, right_counts, class_weights=(1., 1.), lambda_wei
     return min(scores)
 
 
-def best_split(values, correct, class_weights=(1000., 1.), lambda_weight=.2):
+def best_split(values, correct, class_weights=(1000., 1.), lambda_weight=None):
     """Best one-dimensional reference stump, or None if it cannot split.
 
     All admissible threshold positions are tested, in increasing order. Equal

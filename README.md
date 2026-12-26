@@ -13,7 +13,11 @@ The paper reports the following execution accuracy (EX, %) for SemRisk-SQL with 
 
 ## Source snapshot
 
-The BIRD dev feature extraction script in this snapshot expects 46,020 candidates for 1,534 questions (30 per question on average). The table above reports the paper's 32-candidate evaluation.
+The BIRD dev extractor infers the candidate count from the input. Supply the matching prior features in the same order. Use a fresh run directory when changing inputs.
+
+Pass `lambda_weight` and `min_support` explicitly in the `discover` configuration. Pass `uncertainty_offset` to `build_bank` for the denominator of the group variance estimate (distinct question count plus offset). An offset of zero uses the paper's denominator for nonempty groups. Empty groups with a zero denominator use the bin uncertainty.
+
+These changes make the snapshot configurable. The paper results above have not been reproduced with this snapshot.
 
 Source snapshot for the 0.6B + 105-feature experiment. The frozen Qwen3-Embedding-0.6B scorer supplies candidate error probabilities. The risk layer discovers conjunctive rules, estimates conditional rule-group statistics, and ranks candidates by truncated-normal VaR.
 

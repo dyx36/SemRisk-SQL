@@ -23,7 +23,9 @@ def sql_weights(qids,sql_hashes):
         for indices in groups.values():weights[indices]=1/(len(groups)*len(indices))
     return weights
 
-def build_bank(activation,pbase,wrong,qids,sql_hashes,forest):
+def build_bank(activation,pbase,wrong,qids,sql_hashes,forest,*,uncertainty_offset):
+    if not math.isfinite(uncertainty_offset) or uncertainty_offset < 0:
+        raise ValueError("uncertainty_offset must be finite and nonnegative")
     n,r=activation.shape;weights=sql_weights(qids,sql_hashes);bins=np.minimum((pbase*10).astype(int),9)
     buckets=[]
     for b in range(10):
@@ -57,12 +59,13 @@ def build_bank(activation,pbase,wrong,qids,sql_hashes,forest):
             # Conditional true error frequency; never insert a ranking gain as a probability.
             prior=buckets[b]["mean"];total=float(w.sum())
             mean=(float(np.dot(w,yy))+20*prior)/(total+20)
-            std=math.sqrt(mean*(1-mean)/(nq+21))
+            denominator=nq+uncertainty_offset
+            std=math.sqrt(mean*(1-mean)/denominator) if denominator else buckets[b]["std"]
             gm.append(mean);gs.append(max(.005,std));supports.append(nq)
         means.append(gm);stds.append(gs);reliability.append(rel)
         details.append({"members":group["members"],"mixed_varying_questions":len(directions),"within_question_wrong_rate_difference":direction,
                         "direction_consistent_with_original_rule":bool(consistent),"conditional_question_support":supports,"reliability":rel})
-    return {"means":means,"stds":stds,"reliability":reliability,"groups":groups,"rule_audit":details,
+    return {"uncertainty_offset":uncertainty_offset,"means":means,"stds":stds,"reliability":reliability,"groups":groups,"rule_audit":details,
             "prior_bins":buckets,"conditional_means_are_empirical_probabilities":True,"discovery_only":True,
             "config":CONFIG,"rule_count":r,"group_count":len(groups)}
 
