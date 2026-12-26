@@ -1,5 +1,5 @@
 """Cached source-bound requirements, lossless literal normalization and typed evidence."""
-import copy,json
+import copy,json,os
 from collections import Counter
 from pathlib import Path
 import constraints as c
@@ -24,7 +24,10 @@ def normalize_expression(x):
  if isinstance(out.get("population_filter"),dict):out["population_filter"]=normalize_expression(out["population_filter"])
  return out
 def cached_contract(q,schema,run,digest,write):
- original=Path("/home/15t2/lsh/FINER/.codex_runs/learnrisk_prior_rules_full7700_20261023_v3/run/contracts")/(q["domain"]+"_"+str(q["question_id"])+".json")
+ contracts_dir=os.getenv('SEMRISK_CONTRACTS_DIR')
+ if not contracts_dir:raise ValueError('Set SEMRISK_CONTRACTS_DIR to the source directory')
+ contracts_dir=Path(contracts_dir).expanduser()
+ original=contracts_dir/(q["domain"]+"_"+str(q["question_id"])+".json")
  source=json.loads(original.read_text());assert source["question_sha256"]==digest(q) and source["schema_sha256"]==digest(schema)
  raw=c.parse_partial_object(source["raw_response"]["choices"][0]["message"].get("content") or "")
  raw=copy.deepcopy(raw)
