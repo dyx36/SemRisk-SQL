@@ -1,5 +1,5 @@
 """Frozen 105-dimension feature contract and label-free official-pool extraction."""
-import signal,time
+import signal,time,os
 from pathlib import Path
 import numpy as np
 import constraints as c
@@ -7,7 +7,6 @@ import local_evidence as old
 import contrast_elements as new
 from common import *
 FEATURE_NAMES=old.FEATURE_NAMES+new.FEATURE_NAMES+tuple(f"peer_centered_{g}_{s}" for g in new.GROUPS for s in ("supported","contradicted"))
-SOURCE=ROOT/'.codex_runs/learnrisk_local_evidence_v1/run'
 def assemble(old_features,components):
  n=len(components)
  assert n > 0 and len(old_features)==n
@@ -27,6 +26,9 @@ def ensure_dev():
  pool_id=sha(RUN/'data/candidates_dev.jsonl')
  ready=RUN/'dev_features_ready.json'
  if ready.exists() and read(ready).get('pool_sha256')==pool_id:return
+ SOURCE=os.getenv('SEMRISK_FEATURE_CACHE_DIR')
+ if not SOURCE:raise ValueError('Set SEMRISK_FEATURE_CACHE_DIR to the source directory')
+ SOURCE=Path(SOURCE).expanduser()
  prior_features=np.load(SOURCE/'dev_features.npy');old_ready=read(SOURCE/'dev_features_ready.json')
  assert len(prior_features)==len(rows)
  assert sha(SOURCE/'dev_features.npy')==old_ready['matrix_sha256'];schemas={};matrix=[]
