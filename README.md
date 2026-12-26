@@ -19,6 +19,6 @@ Pass `lambda_weight` and `min_support` explicitly in the `discover` configuratio
 
 These changes make the snapshot configurable. The paper results above have not been reproduced with this snapshot.
 
-Source snapshot for the 0.6B + 105-feature experiment. The frozen Qwen3-Embedding-0.6B scorer supplies candidate error probabilities. The risk layer discovers conjunctive rules, estimates conditional rule-group statistics, and ranks candidates by truncated-normal VaR.
+Source snapshot for the 105-feature experiment. The risk layer discovers conjunctive rules, estimates conditional rule-group statistics, and ranks candidates by truncated-normal VaR.
 
-This snapshot contains the rule discovery, risk aggregation and semantic feature modules. Running the complete experiment requires the original scorer checkpoint, candidate and requirement caches, supporting FINER modules, and evaluation data.
+This snapshot contains the rule discovery, risk aggregation and semantic feature modules. Running the complete experiment requires candidate and requirement caches, supporting FINER modules, and evaluation data.
